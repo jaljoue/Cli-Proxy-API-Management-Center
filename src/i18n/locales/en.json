@@ -1989,6 +1989,7 @@
     "light": "Wool Paper",
     "white": "Pure White",
     "dark": "Dark",
+    "black": "Pure Black",
     "auto": "Follow system"
   },
   "sidebar": {

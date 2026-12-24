@@ -6,7 +6,7 @@ import type { Theme } from '@/types';
 import { STORAGE_KEY_THEME } from '@/utils/constants';
 
 type ResolvedTheme = 'light' | 'dark';
-type AppliedTheme = ResolvedTheme | 'white';
+type AppliedTheme = ResolvedTheme | 'white' | 'black';
 
 interface ThemeState {
   theme: Theme;
@@ -27,7 +27,7 @@ const resolveAutoTheme = (): AppliedTheme => {
 };
 
 const normalizeResolvedTheme = (theme: AppliedTheme): ResolvedTheme => {
-  return theme === 'dark' ? 'dark' : 'light';
+  return theme === 'dark' || theme === 'black' ? 'dark' : 'light';
 };
 
 const resolveTheme = (theme: Theme): AppliedTheme => {
@@ -41,7 +41,10 @@ const resolveTheme = (theme: Theme): AppliedTheme => {
 };
 
 const applyTheme = (resolved: AppliedTheme) => {
-  if (resolved === 'dark') {
+  // Black is a token variant of dark, so every existing dark rule keeps applying.
+  document.documentElement.toggleAttribute('data-theme-black', resolved === 'black');
+
+  if (resolved === 'dark' || resolved === 'black') {
     document.documentElement.setAttribute('data-theme', 'dark');
     return;
   }

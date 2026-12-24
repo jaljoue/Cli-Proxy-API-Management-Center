@@ -242,6 +242,41 @@
   --viz-failure: #cf4b3a;
 }
 
+// Pure black theme: neutral grays over the dark theme's semantic colors.
+[data-theme='dark'][data-theme-black] {
+  --bg-secondary: #000000;
+  --bg-primary: #111111;
+  --bg-tertiary: #1f1f1f;
+  --bg-hover: #262626;
+  --bg-quinary: #0a0a0a;
+  --floating-surface: #1a1a1a;
+  --floating-shadow: 0 14px 30px rgba(0, 0, 0, 0.7);
+
+  --text-primary: #fafafa;
+  --text-secondary: #b4b4b4;
+  --text-tertiary: #8a8a8a;
+  --text-quaternary: #5f5f5f;
+
+  --border-color: #262626;
+  --border-primary: #333333;
+  --border-hover: #404040;
+
+  --primary-color: #8a8a8a;
+  --primary-hover: #9c9c9c;
+  --primary-active: #b0b0b0;
+  --count-badge-bg: rgba(255, 255, 255, 0.12);
+
+  // The sidebar sits directly on the page instead of on a raised panel.
+  .sidebar {
+    background: var(--bg-secondary);
+    border-right-color: transparent;
+  }
+
+  .nav-tooltip {
+    background: var(--floating-surface);
+  }
+}
+
 @media (max-width: 768px),
   (prefers-reduced-motion: reduce),
   (prefers-reduced-transparency: reduce) {

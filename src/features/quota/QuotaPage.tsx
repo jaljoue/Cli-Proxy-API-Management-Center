@@ -5,8 +5,8 @@
  * useQuotaBatchLoader.
  * Prune deleted credentials from provider caches when the file list changes.
  * This page owns the single useHeaderRefresh slot; global refresh reloads the file list.
- * Both views share stores and actions. The default ledger groups rows by provider and shows
- * pooled summaries.
+ * Pooled forecast charts lead the page and cover every credential in the active tab.
+ * Both views share stores and actions. The default ledger groups rows by provider.
  * Mask credential email addresses by default for screen sharing.
  */
 
@@ -27,10 +27,10 @@ import { getQuotaCacheFileName, getQuotaCacheKey } from '@/utils/quota/identity'
 import { credentialIdentityLabel } from '@/utils/credentialMask';
 import { normalizeRecentRequestAuthIndex } from '@/utils/recentRequests';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
+import { QuotaForecast } from './components/QuotaForecast';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaLedger } from './components/QuotaLedger';
-import { QuotaSummaryStrip } from './components/QuotaSummaryStrip';
 import { QuotaTimeline } from './components/QuotaTimeline';
 import {
   CARD_ENTRANCE_BUDGET_MS,
@@ -54,10 +54,11 @@ import { nextRecoveryMs } from './resetSchedule';
 import { QUOTA_ADAPTERS, getQuotaSetter, type QuotaCardState } from './providers';
 import type { QuotaProviderType } from './providers/types';
 import { useDevinQuotaAutoLoad } from './providers/devin/useDevinQuotaAutoLoad';
+import { useKeeperHistory } from './hooks/useKeeperHistory';
 import { useQuotaActions } from './hooks/useQuotaActions';
 import { useQuotaBatchLoader } from './hooks/useQuotaBatchLoader';
-import { buildLedgerRow } from './ledger/rowModel';
-import { buildSummaryTile, type SummaryTile } from './ledger/summaryModel';
+import { mergeKeeperHistory } from './forecast/keeperHistory';
+import { useQuotaHistoryStore } from './forecast/useQuotaHistoryStore';
 import {
   QUOTA_VIEW_MODES,
   readQuotaUiState,
@@ -66,11 +67,10 @@ import {
 } from './uiState';
 import styles from './QuotaPage.module.scss';
 
-const TAB_IDS: string[] = ['all', ...QUOTA_TAB_ORDER];
 const SKELETON_CARD_COUNT = 6;
 
 export function QuotaPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const resolvedTheme: ResolvedTheme = useThemeStore((state) => state.resolvedTheme);
 
@@ -210,9 +210,22 @@ export function QuotaPage() {
 
   const entries = useMemo(() => classifyQuotaFiles(files), [files]);
   const tabCounts = useMemo(() => buildTabCounts(entries), [entries]);
+  // Offer only providers that have credentials, plus a restored tab that has since emptied.
+  const tabIds = useMemo(
+    () => ['all', ...QUOTA_TAB_ORDER.filter((type) => tabCounts[type] > 0 || type === tab)],
+    [tab, tabCounts]
+  );
+  const tabEntries = useMemo(() => filterEntriesByTab(entries, tab), [entries, tab]);
+  const recordedHistory = useQuotaHistoryStore((state) => state.history);
+  const keeper = useKeeperHistory(entries);
+  const quotaHistory = useMemo(
+    () =>
+      keeper.history ? mergeKeeperHistory(recordedHistory, keeper.history, t) : recordedHistory,
+    [keeper.history, recordedHistory, t]
+  );
   const filteredEntries = useMemo(
-    () => filterEntriesBySearch(filterEntriesByTab(entries, tab), search),
-    [entries, tab, search]
+    () => filterEntriesBySearch(tabEntries, search),
+    [tabEntries, search]
   );
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -273,41 +286,6 @@ export function QuotaPage() {
     });
     return { loadedCount: loaded, attentionCount: attention };
   }, [entries, quotaByType]);
-
-  /*
-   * Pool provider summaries across all credentials, regardless of tabs or pagination. Subscribe
-   * to the minute clock only when loaded data needs countdown updates.
-   */
-
-  const summaryNow = useNow(loadedCount > 0);
-  const summaryTiles = useMemo<SummaryTile[]>(() => {
-    const byType = new Map<QuotaProviderType, QuotaFileEntry[]>();
-    entries.forEach((entry) => {
-      const list = byType.get(entry.type) ?? [];
-      list.push(entry);
-      byType.set(entry.type, list);
-    });
-    return QUOTA_TAB_ORDER.filter((type) => byType.has(type)).map((type) =>
-      buildSummaryTile({
-        type,
-        now: summaryNow,
-        rows: (byType.get(type) ?? []).map((entry) => {
-          const quota = getQuota(entry);
-          return {
-            name: getQuotaCacheKey(entry.file),
-            loaded: quota?.status === 'success',
-            row: buildLedgerRow({
-              type,
-              quota,
-              t,
-              now: summaryNow,
-              locale: i18n.resolvedLanguage,
-            }),
-          };
-        }),
-      })
-    );
-  }, [entries, getQuota, i18n.resolvedLanguage, summaryNow, t]);
 
   // After the file list settles, prune each provider cache to credentials that still exist.
   useEffect(() => {
@@ -421,26 +399,25 @@ export function QuotaPage() {
       />
 
       <section className={styles.workbench}>
-        {!loading && summaryTiles.length > 0 && (
-          <QuotaSummaryStrip
-            tiles={summaryTiles}
-            resolvedTheme={resolvedTheme}
-            activeType={tab}
-            displayNameFor={displayNameFor}
-            onSelect={handleTabChange}
-          />
-        )}
-
-        {/* Provider navigation and the search toolbar sit on separate rows. */}
         <div className={styles.tabsRow} data-reveal>
           <ProviderTabs
-            types={TAB_IDS}
+            types={tabIds}
             counts={tabCounts}
             active={tab}
             resolvedTheme={resolvedTheme}
             onChange={handleTabChange}
+            variant="pill"
           />
         </div>
+
+        {!loading && (
+          <QuotaForecast
+            entries={tabEntries}
+            history={quotaHistory}
+            keeperSignInUrl={keeper.signInUrl}
+            resolvedTheme={resolvedTheme}
+          />
+        )}
 
         <div className={styles.toolbar}>
           <div className={styles.search}>

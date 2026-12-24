@@ -2,7 +2,7 @@
  * Shared type definitions.
  */
 
-export type Theme = 'light' | 'white' | 'dark' | 'auto';
+export type Theme = 'light' | 'white' | 'dark' | 'black' | 'auto';
 
 export type Language = 'en' | 'ru';
 

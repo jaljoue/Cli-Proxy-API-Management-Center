@@ -63,6 +63,14 @@ describe('quota ui state', () => {
     expect(readQuotaUiState()).toEqual({ tab: 'kimi', sortMode: 'soonest' });
   });
 
+  test('round-trips the forecast controls and rejects unknown values', () => {
+    writeQuotaUiState({ metric: 'drain', burnHours: 6, scenario: 'double' });
+    expect(readQuotaUiState()).toEqual({ metric: 'drain', burnHours: 6, scenario: 'double' });
+
+    storage.setItem(KEY, JSON.stringify({ metric: 'x', burnHours: 2, scenario: 'toString' }));
+    expect(readQuotaUiState()).toEqual({});
+  });
+
   test('rejects values that are not part of the current contract', () => {
     storage.setItem(KEY, JSON.stringify({ tab: 'not-a-tab', sortMode: 'by-vibes' }));
     expect(readQuotaUiState()).toEqual({ tab: undefined, sortMode: undefined });

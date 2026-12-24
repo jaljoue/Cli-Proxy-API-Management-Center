@@ -1,0 +1,372 @@
+@use '../../../styles/mixins' as *;
+
+/* Pooled quota charts. The value axis sits in a fixed gutter so every panel's plot aligns. */
+
+$axis-gutter: 58px;
+
+.forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scenario {
+  width: 150px;
+}
+
+.keeper {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.range {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--bg-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-color) 70%, transparent);
+  scrollbar-width: none;
+
+  button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-hover) var(--ease-out-strong),
+      color var(--dur-hover) var(--ease-out-strong);
+
+    span {
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
+  }
+
+  .panel & {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 22px 16px;
+  border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+  border-radius: 12px;
+  background: var(--bg-primary);
+}
+
+.panelHead,
+.figures {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.panelHead {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.provider {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11px;
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+}
+
+.accounts {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.headline {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 15px;
+
+  strong {
+    margin-right: 4px;
+    color: var(--text-primary);
+    font-size: clamp(32px, 4vw, 42px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.runsOut {
+  color: var(--warning-text);
+}
+
+.burn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+
+  strong {
+    color: var(--text-primary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Chart */
+
+.chart {
+  display: grid;
+  grid-template-columns: $axis-gutter minmax(0, 1fr);
+  row-gap: 10px;
+  margin-top: 26px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.yAxis {
+  position: relative;
+
+  span {
+    position: absolute;
+    right: 12px;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+}
+
+.plot {
+  position: relative;
+  height: 240px;
+  border-radius: 4px;
+  touch-action: pan-y;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  path,
+  line {
+    vector-effect: non-scaling-stroke;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 6px;
+  }
+}
+
+.gridLine {
+  stroke: color-mix(in srgb, var(--border-color) 60%, transparent);
+  stroke-width: 1;
+}
+
+.recordedLine,
+.estimatedLine,
+.forecastLine {
+  fill: none;
+  stroke: var(--forecast-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.estimatedLine {
+  opacity: 0.55;
+}
+
+.forecastLine {
+  stroke-dasharray: 6 5;
+}
+
+.forecastArea {
+  opacity: 0.4;
+}
+
+.nowLine,
+.crosshair {
+  position: absolute;
+  top: -8px;
+  bottom: -28px;
+  width: 1px;
+  background: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.nowLine span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.crosshair {
+  bottom: 0;
+  opacity: 0.6;
+}
+
+.nowDot,
+.cursorDot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--forecast-accent);
+  box-shadow: 0 0 0 2px var(--bg-primary);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--floating-surface);
+  box-shadow: var(--floating-shadow);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+
+  strong {
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+}
+
+.xAxis {
+  grid-column: 2;
+  display: flex;
+
+  > span {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1100px) {
+  .weekday {
+    display: none;
+  }
+}
+
+@include mobile {
+  .panel {
+    padding: 16px 14px 14px;
+  }
+
+  .range {
+    margin-left: 0;
+  }
+
+  .plot {
+    height: 180px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .segmented button:hover {
+    color: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented button {
+    transition: none;
+  }
+}

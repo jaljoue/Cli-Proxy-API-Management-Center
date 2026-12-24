@@ -47,6 +47,7 @@ import {
   PLUGIN_RESOURCES_REFRESH_EVENT,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
+import { useQuotaHistoryRecorder } from '@/features/quota/forecast/useQuotaHistoryStore';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -304,12 +305,24 @@ const THEME_CARDS: Array<{
       textMuted: '#9c958d',
     },
   },
+  {
+    key: 'black',
+    labelKey: 'theme.black',
+    colors: {
+      bg: '#000000',
+      card: '#111111',
+      border: '#262626',
+      text: '#fafafa',
+      textMuted: '#8a8a8a',
+    },
+  },
 ];
 
 export function MainLayout() {
   const { t } = useTranslation();
   const { showNotification } = useNotificationStore();
   const location = useLocation();
+  useQuotaHistoryRecorder();
 
   const logout = useAuthStore((state) => state.logout);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
@@ -1069,7 +1082,7 @@ export function MainLayout() {
             >
               {theme === 'auto'
                 ? headerIcons.autoTheme
-                : theme === 'dark'
+                : theme === 'dark' || theme === 'black'
                   ? headerIcons.moon
                   : theme === 'white'
                     ? headerIcons.whiteTheme

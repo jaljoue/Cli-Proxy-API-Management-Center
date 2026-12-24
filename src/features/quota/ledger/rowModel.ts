@@ -9,9 +9,9 @@
  *
  * Pure and React-free — `now` and `locale` are injected so every string here
  * is pinned by tests/quotaLedgerModel.test.ts. The per-provider reading rules
- * mirror the bodies and `resetSchedule.ts`; the summary strip
- * (`summaryModel.ts`) is built from these rows rather than from the raw states
- * so both views can never disagree about a number.
+ * mirror the bodies and `resetSchedule.ts`; the recorded history behind the
+ * forecast charts is taken from these rows rather than from the raw states so
+ * both views can never disagree about a number.
  */
 
 import type { TFunction } from 'i18next';
@@ -77,7 +77,7 @@ export interface LedgerMeter {
   reset: LedgerReset | null;
   resetAtMs: number | null;
   periodHours: number | null;
-  /** The meter the summary strip aggregates for this provider. */
+  /** The provider's leading limit, charted first in the forecast. */
   primary: boolean;
 }
 
@@ -227,7 +227,7 @@ function buildClaudeRow(quota: ClaudeQuotaState, input: LedgerRowInput): LedgerR
     ...EMPTY_ROW,
     planLabel: quota.planType ? t(`claude_quota.${quota.planType}`) : null,
     // The scoped Fable window is the one that actually runs out first on a
-    // Max plan; it leads the row and the summary.
+    // Max plan; it leads the row and the forecast.
     meters: promotePrimary(meters, firstIdOf(meters, ['seven-day-fable', 'seven-day'])),
     facts,
     message: meters.length === 0 ? t('claude_quota.empty_windows') : null,
@@ -357,7 +357,7 @@ function buildXaiRow(quota: XaiQuotaState, input: LedgerRowInput): LedgerRow {
   const meters: LedgerMeter[] = [
     {
       // Always present, even without data — it is the xAI primary and the
-      // summary strip needs a column to aggregate into.
+      // forecast needs a limit to chart.
       id: 'weekly',
       label: t('xai_quota.weekly_limit'),
       remaining: weeklyUsed === null ? null : clampPercent(100 - weeklyUsed),

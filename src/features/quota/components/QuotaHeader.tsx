@@ -16,9 +16,7 @@ export type QuotaHeaderProps = {
 };
 
 /**
- * Quota page header: title first + ▍mono telemetry meta row + ink pill "Refresh all".
- * Same vocabulary as the credential vault header (no eyebrow -- the ▍cursor sits at the
- * start of the meta row).
+ * Quota page header: title with inline counts, the email toggle, and "Refresh all".
  *
  * Entrance: the three `data-reveal` spots are orchestrated by the page shell's useRevealGroup
  * (title 0ms -> meta 70ms -> actions 140ms -> tabs 210ms).
@@ -45,15 +43,11 @@ export function QuotaHeader(props: QuotaHeaderProps) {
           {t('quota_management.title')}
         </h1>
         <p className={styles.meta} data-reveal>
-          <span className={styles.metaTotal}>
-            {t('quota_management.meta_credentials', { count: totalCount })}
-          </span>
+          <span>{t('quota_management.meta_credentials', { count: totalCount })}</span>
           <span className={styles.metaDot} aria-hidden="true">
             ·
           </span>
-          <span className={loadedCount > 0 ? styles.metaLoaded : styles.metaMuted}>
-            {t('quota_management.meta_loaded', { count: displayLoadedCount })}
-          </span>
+          <span>{t('quota_management.meta_loaded', { count: displayLoadedCount })}</span>
           {attentionCount > 0 && (
             <>
               <span className={styles.metaDot} aria-hidden="true">

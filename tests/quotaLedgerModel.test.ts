@@ -1,5 +1,5 @@
 /**
- * Ledger row / summary projection and credential-name masking.
+ * Ledger row projection and credential-name masking.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -12,7 +12,6 @@ import {
   shortenCredentialName,
 } from '@/utils/credentialMask';
 import { buildLedgerReset, buildLedgerRow } from '@/features/quota/ledger/rowModel';
-import { buildSummaryTile } from '@/features/quota/ledger/summaryModel';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 import type {
   ClaudeQuotaState,
@@ -280,84 +279,5 @@ describe('buildLedgerRow', () => {
       expect(row.meters).toEqual([]);
       expect(row.planLabel).toBeNull();
     }
-  });
-});
-
-describe('buildSummaryTile', () => {
-  const claudeRow = (used: number, resetAtMs: number | null) =>
-    buildLedgerRow({
-      type: 'claude',
-      quota: {
-        status: 'success',
-        windows: [
-          {
-            id: 'seven-day',
-            label: '7d',
-            usedPercent: used,
-            resetLabel: 'x',
-            resetAtMs,
-            periodHours: 168,
-          },
-          {
-            id: 'seven-day-fable',
-            label: 'Fable',
-            usedPercent: used,
-            resetLabel: 'y',
-            resetAtMs,
-            periodHours: 168,
-          },
-        ],
-      } satisfies ClaudeQuotaState,
-      t,
-      now: NOW,
-      locale: 'en',
-    });
-
-  test('sums the primary meter across loaded accounts and picks the earliest reset', () => {
-    const tile = buildSummaryTile({
-      type: 'claude',
-      now: NOW,
-      rows: [
-        { name: 'a.json', loaded: true, row: claudeRow(0, NOW + 4 * DAY_MS) },
-        { name: 'b.json', loaded: true, row: claudeRow(42, NOW + DAY_MS) },
-        {
-          name: 'c.json',
-          loaded: false,
-          row: buildLedgerRow({ type: 'claude', quota: undefined, t, now: NOW }),
-        },
-      ],
-    });
-    expect(tile.credentialCount).toBe(3);
-    expect(tile.loadedCount).toBe(2);
-    expect(tile.meterLabel).toBe('Fable');
-    expect(tile.remainingTotal).toBe(158);
-    expect(tile.capacityTotal).toBe(200);
-    expect(tile.segments.map((s) => s.remaining)).toEqual([100, 58, null]);
-    expect(tile.nextResetAtMs).toBe(NOW + DAY_MS);
-    expect(tile.nextReset?.relative).toBe('in 1 day');
-    expect(tile.secondaryLabel).toBe('7d');
-    expect(tile.secondaryRemainingTotal).toBe(158);
-  });
-
-  test('an unloaded pool has no meter label, no capacity and no reset', () => {
-    const tile = buildSummaryTile({
-      type: 'codex',
-      now: NOW,
-      rows: [
-        {
-          name: 'a.json',
-          loaded: false,
-          row: buildLedgerRow({ type: 'codex', quota: undefined, t, now: NOW }),
-        },
-      ],
-    });
-    expect(tile).toMatchObject({
-      loadedCount: 0,
-      meterLabel: null,
-      remainingTotal: 0,
-      capacityTotal: 0,
-      nextReset: null,
-      secondaryLabel: null,
-    });
   });
 });

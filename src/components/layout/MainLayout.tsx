@@ -47,6 +47,7 @@ import {
   PLUGIN_RESOURCES_REFRESH_EVENT,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
+import { useQuotaHistoryRecorder } from '@/features/quota/forecast/useQuotaHistoryStore';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -321,6 +322,7 @@ export function MainLayout() {
   const { t } = useTranslation();
   const { showNotification } = useNotificationStore();
   const location = useLocation();
+  useQuotaHistoryRecorder();
 
   const logout = useAuthStore((state) => state.logout);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);

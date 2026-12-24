@@ -127,6 +127,36 @@
   }
 }
 
+/* Pill variant: the active tab is a filled chip and counts are plain text. */
+.pill {
+  gap: 4px;
+  border-bottom: 0;
+
+  .tab {
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  .tabActive {
+    background: var(--bg-tertiary);
+  }
+
+  .tabCount,
+  .tabActive .tabCount {
+    padding: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-tertiary);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab,
   .tab::after {

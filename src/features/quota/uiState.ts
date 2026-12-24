@@ -4,16 +4,29 @@ import {
   type QuotaSortMode,
   type QuotaTabId,
 } from './constants';
+import {
+  BURN_WINDOWS,
+  USAGE_SCENARIOS,
+  type BurnWindow,
+  type UsageScenario,
+} from './forecast/forecastModel';
 
 /** ledger is the default grouped row list; cards is the card grid. */
 export const QUOTA_VIEW_MODES = ['ledger', 'cards'] as const;
 export type QuotaViewMode = (typeof QUOTA_VIEW_MODES)[number];
+
+/** remaining plots what is left; drain plots the burn rate itself. */
+export const FORECAST_METRICS = ['remaining', 'drain'] as const;
+export type ForecastMetric = (typeof FORECAST_METRICS)[number];
 
 /** Persist quota UI preferences in sessionStorage for the current session only. */
 export type QuotaUiState = {
   tab?: QuotaTabId;
   sortMode?: QuotaSortMode;
   view?: QuotaViewMode;
+  metric?: ForecastMetric;
+  burnHours?: BurnWindow;
+  scenario?: UsageScenario;
 };
 
 const QUOTA_UI_STATE_KEY = 'quotaPage.uiState';
@@ -42,6 +55,11 @@ export const readQuotaUiState = (): QuotaUiState | null => {
       tab: isQuotaTabId(parsed.tab) ? parsed.tab : undefined,
       sortMode: isQuotaSortMode(parsed.sortMode) ? parsed.sortMode : undefined,
       view: isQuotaViewMode(parsed.view) ? parsed.view : undefined,
+      metric: FORECAST_METRICS.find((value) => value === parsed.metric),
+      burnHours: BURN_WINDOWS.find((value) => value === parsed.burnHours),
+      scenario: (Object.keys(USAGE_SCENARIOS) as UsageScenario[]).find(
+        (value) => value === parsed.scenario
+      ),
     };
   } catch {
     return null;

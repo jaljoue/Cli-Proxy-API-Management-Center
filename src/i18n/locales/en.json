@@ -1649,6 +1649,7 @@
     "forecast_projected": "Projected",
     "forecast_estimated": "Estimated",
     "forecast_no_data": "No data",
+    "forecast_keeper_connected": "Usage Keeper connected",
     "forecast_keeper_sign_in": "Sign in to Usage Keeper for full history",
     "forecast_chart_label": "{{provider}}, {{limit}}: {{remaining}} left, burning {{burn}}. Use the left and right arrow keys to read values.",
     "no_reset_pending": "No reset pending",

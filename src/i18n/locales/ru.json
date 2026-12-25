@@ -1654,6 +1654,7 @@
     "forecast_projected": "Прогноз",
     "forecast_estimated": "Оценка",
     "forecast_no_data": "Нет данных",
+    "forecast_keeper_connected": "Usage Keeper подключён",
     "forecast_keeper_sign_in": "Войдите в Usage Keeper, чтобы видеть полную историю",
     "forecast_chart_label": "{{provider}}, {{limit}}: осталось {{remaining}}, расход {{burn}}. Значения можно просмотреть стрелками влево и вправо.",
     "no_reset_pending": "Сброс не ожидается",

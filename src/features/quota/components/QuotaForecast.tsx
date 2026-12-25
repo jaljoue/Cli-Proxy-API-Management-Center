@@ -69,8 +69,8 @@ export interface QuotaForecastProps {
   entries: QuotaFileEntry[];
   history: QuotaHistory;
   resolvedTheme: ResolvedTheme;
-  /** Where to sign in to Usage Keeper, when it is available but signed out. */
-  keeperSignInUrl?: string | null;
+  /** Usage Keeper's page and whether this browser is signed in there; null when not available. */
+  keeper?: { url: string; connected: boolean } | null;
   /** Injectable for tests; defaults to the shared minute clock. */
   now?: number;
 }
@@ -79,7 +79,7 @@ export function QuotaForecast({
   entries,
   history,
   resolvedTheme,
-  keeperSignInUrl,
+  keeper,
   now: nowProp,
 }: QuotaForecastProps) {
   const { t, i18n } = useTranslation();
@@ -109,12 +109,16 @@ export function QuotaForecast({
   );
 
   const span = useMemo(() => timelineSpan('weekly', 0, now), [now]);
-  const keeperLink = keeperSignInUrl && (
-    <a className={styles.keeper} href={keeperSignInUrl} target="_blank" rel="noreferrer">
-      {t('quota_management.forecast_keeper_sign_in')}
+  const keeperLink = keeper && (
+    <a className={styles.keeper} href={keeper.url} target="_blank" rel="noreferrer">
+      {t(
+        keeper.connected
+          ? 'quota_management.forecast_keeper_connected'
+          : 'quota_management.forecast_keeper_sign_in'
+      )}
     </a>
   );
-  // Keep the sign-in reachable: a fresh browser has no charts until Keeper supplies them.
+  // Keep the link reachable: a fresh browser has no charts until Keeper supplies them.
   if (panels.length === 0) {
     return keeperLink ? <div className={styles.controls}>{keeperLink}</div> : null;
   }

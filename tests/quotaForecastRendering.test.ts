@@ -50,17 +50,27 @@ describe('QuotaForecast rendering', () => {
     expect(render({})).toBe('');
   });
 
-  test('still offers the Usage Keeper sign-in when there is nothing to chart yet', () => {
-    const markup = renderToStaticMarkup(
-      createElement(QuotaForecast, {
-        entries,
-        history: {},
-        resolvedTheme: 'dark',
-        keeperSignInUrl: 'https://proxy.example/keeper/',
-        now,
-      })
-    );
-    expect(markup).toContain('href="https://proxy.example/keeper/"');
-    expect(markup).not.toContain('<button');
+  test('links to Usage Keeper with its sign-in state, even when there is nothing to chart yet', async () => {
+    await i18n.changeLanguage('en');
+    const renderKeeper = (connected: boolean) =>
+      renderToStaticMarkup(
+        createElement(QuotaForecast, {
+          entries,
+          history: {},
+          resolvedTheme: 'dark',
+          keeper: { url: 'https://proxy.example/keeper/', connected },
+          now,
+        })
+      );
+    const signedOut = renderKeeper(false);
+    const connected = renderKeeper(true);
+
+    for (const markup of [signedOut, connected]) {
+      expect(markup).toContain('href="https://proxy.example/keeper/"');
+      expect(markup).not.toContain('<button');
+    }
+    expect(signedOut).toContain('Sign in to Usage Keeper');
+    expect(connected).toContain('Usage Keeper connected');
+    expect(connected).not.toContain('Sign in');
   });
 });

@@ -89,7 +89,10 @@ export function useKeeperHistory(entries: readonly QuotaFileEntry[]) {
 
   return {
     history: current?.history ?? null,
-    /** Set only when Keeper is there but needs a sign-in. */
-    signInUrl: session === 'signed-out' ? keeperUrl : null,
+    /** Keeper's own page; null while Keeper has not been found. */
+    link:
+      keeperUrl && session !== 'unavailable'
+        ? { url: keeperUrl, connected: session === 'connected' }
+        : null,
   };
 }

@@ -414,7 +414,7 @@ export function QuotaPage() {
           <QuotaForecast
             entries={tabEntries}
             history={quotaHistory}
-            keeperSignInUrl={keeper.signInUrl}
+            keeper={keeper.link}
             resolvedTheme={resolvedTheme}
           />
         )}

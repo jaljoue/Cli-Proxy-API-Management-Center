@@ -21,14 +21,17 @@ interface KeeperMeter {
   primary: boolean;
 }
 
-/** Keeper window kind -> ledger meter, for the providers and day-or-longer limits Keeper records. */
+/** Keeper window kind -> ledger meter, for the providers and charted limits Keeper records. */
 const KEEPER_METERS: Partial<Record<QuotaProviderType, Record<string, KeeperMeter>>> = {
   codex: {
     weekly: { meterId: 'weekly', labelKey: 'codex_quota.secondary_window', primary: true },
     monthly: { meterId: 'monthly', labelKey: 'codex_quota.team_secondary_window', primary: true },
   },
   // Keeper has no model-scoped windows, so the Fable limit stays on local samples.
-  claude: { weekly: { meterId: 'seven-day', labelKey: 'claude_quota.seven_day', primary: false } },
+  claude: {
+    five_hour: { meterId: 'five-hour', labelKey: 'claude_quota.five_hour', primary: false },
+    weekly: { meterId: 'seven-day', labelKey: 'claude_quota.seven_day', primary: false },
+  },
   xai: { weekly: { meterId: 'weekly', labelKey: 'xai_quota.weekly_limit', primary: true } },
 };
 

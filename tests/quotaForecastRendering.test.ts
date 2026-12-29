@@ -41,6 +41,31 @@ describe('QuotaForecast rendering', () => {
     expect(markup).not.toContain('NaN');
   });
 
+  test('draws Fable beside the shared Claude limit and offers the 5-hour window', async () => {
+    await i18n.changeLanguage('en');
+    const limit = (periodHours: number, remaining: number) => ({
+      ...credential(remaining)['seven-day'],
+      periodHours,
+    });
+    const markup = render({
+      'claude:a.json': {
+        'seven-day-fable': limit(168, 40),
+        'seven-day': limit(168, 70),
+        'five-hour': limit(5, 85),
+      },
+    });
+    const buttons = [...markup.matchAll(/aria-pressed="(\w+)">([57]-\w+ limit)/g)];
+    expect(buttons.map(([, pressed, label]) => [label, pressed])).toEqual([
+      ['5-hour limit', 'false'],
+      ['7-day limit', 'true'],
+    ]);
+    expect(markup).toContain('<strong>70%</strong>');
+    expect(markup).toContain('<strong>40%</strong>');
+    expect(markup).toContain('All models 70% of 100% left, burning 1%/h; Fable 40% of 100% left');
+    expect(markup.match(/<g /g)).toHaveLength(2);
+    expect(markup).not.toContain('NaN');
+  });
+
   test('says when only part of the pool has ever loaded', async () => {
     await i18n.changeLanguage('en');
     expect(render({ 'claude:a.json': credential(90) })).toContain('1 of 2 accounts');

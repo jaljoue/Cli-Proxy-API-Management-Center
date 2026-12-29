@@ -98,7 +98,7 @@ describe('conversion', () => {
     expect(burnRate(line, at(12), 2)?.perHour).toBe(0);
   });
 
-  test('requests the weekly window when Keeper selected the 5-hour one', async () => {
+  test('loads both Claude windows, reusing the one Keeper already selected', async () => {
     const session = { window_role: 'primary', window_kind: 'five_hour', window_seconds: 18_000 };
     const weekly = {
       window_role: 'secondary',
@@ -113,11 +113,17 @@ describe('conversion', () => {
               selected_window: weekly,
               cycles: [cycle(), cycle({ window_seconds: 18_000 })],
             }
-          : { windows: [session, weekly], selected_window: session, cycles: [] }
+          : {
+              windows: [session, weekly],
+              selected_window: session,
+              cycles: [cycle({ window_seconds: 18_000 })],
+            }
       )
     );
-    const [series, ...rest] = await loadKeeperSamples(KEEPER, 'claude', 'a/b');
+    const [fiveHour, series, ...rest] = await loadKeeperSamples(KEEPER, 'claude', 'a/b');
     expect(rest).toEqual([]);
+    expect(fiveHour).toMatchObject({ meterId: 'five-hour', periodHours: 5 });
+    expect(fiveHour.samples).toHaveLength(3);
     expect(series).toMatchObject({ meterId: 'seven-day', periodHours: 168 });
     expect(series.samples).toHaveLength(3);
     expect(calls.map((call) => call.url)).toEqual([

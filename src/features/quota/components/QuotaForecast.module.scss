@@ -41,11 +41,6 @@ $axis-gutter: 58px;
   }
 }
 
-.range {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
 .segmented {
   display: inline-flex;
   max-width: 100%;
@@ -150,6 +145,31 @@ $axis-gutter: 58px;
   font-size: 13px;
   font-weight: 400;
   color: var(--text-tertiary);
+}
+
+/* One block of figures per line; they double as the chart's legend. */
+.figureGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px 40px;
+}
+
+.lineName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.swatch {
+  flex-shrink: 0;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--forecast-accent);
 }
 
 .headline {
@@ -327,6 +347,21 @@ $axis-gutter: 58px;
   }
 }
 
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  strong {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  strong:only-child {
+    margin-left: 0;
+  }
+}
+
 .xAxis {
   grid-column: 2;
   display: flex;
@@ -337,6 +372,15 @@ $axis-gutter: 58px;
     text-align: center;
     white-space: nowrap;
   }
+}
+
+.xAxis > .dayTick,
+.xAxis > .hourTick {
+  text-align: left;
+}
+
+.xAxis > .dayTick {
+  color: var(--text-secondary);
 }
 
 @media (max-width: 1100px) {
@@ -350,8 +394,8 @@ $axis-gutter: 58px;
     padding: 16px 14px 14px;
   }
 
-  .range {
-    margin-left: 0;
+  .hourTick {
+    visibility: hidden;
   }
 
   .plot {

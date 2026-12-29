@@ -8,7 +8,9 @@
  * Pure: `now` is always passed in.
  */
 
-import { HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
+import type { QuotaProviderType } from '../providers/types';
+import type { TimelineMode } from '../quotaTimelineModel';
 import type { QuotaHistorySeries } from './historyModel';
 
 export const BURN_WINDOWS = [1, 3, 6] as const;
@@ -249,10 +251,13 @@ export interface PoolForecastInput {
   usageFactor: number;
 }
 
-/** Next scheduled reset after `now`, rolled forward when the recorded one already passed. */
+/**
+ * Next scheduled reset after `now`, rolled forward when the recorded one already passed.
+ * Session windows only open with the next use, so nothing is pending once one has passed.
+ */
 function nextResetAfter(resetAt: number | null, periodMs: number | null, now: number) {
   if (resetAt === null || resetAt > now) return resetAt;
-  if (periodMs === null) return null;
+  if (periodMs === null || periodMs < DAY_MS) return null;
   return resetAt + (Math.floor((now - resetAt) / periodMs) + 1) * periodMs;
 }
 
@@ -283,7 +288,9 @@ export function buildPoolForecast(input: PoolForecastInput): PoolForecast | null
   const { segments, emptyAtMs } = forecastPool(
     accounts.map((account) => ({
       remaining: account.remaining,
-      nextResetMs: account.nextResetMs,
+      // Without a pending reset, the use projected from now on is what opens the next window.
+      nextResetMs:
+        account.nextResetMs ?? (account.periodMs === null ? null : now + account.periodMs),
       periodMs: account.periodMs,
       perHour: (account.burn?.perHour ?? 0) * usageFactor,
     })),
@@ -376,17 +383,11 @@ export interface LimitOption {
   series: QuotaHistorySeries[];
 }
 
-/**
- * Limits worth charting for a provider: windows of a day or longer, the provider's primary limit
- * first. A 5-hour window drawn across two weeks is noise; the quota windows chart covers those.
- */
-export function chartableLimits(
-  credentials: readonly Record<string, QuotaHistorySeries>[]
-): LimitOption[] {
+/** Every limit recorded for a provider, the provider's primary limit first. */
+function pooledLimits(credentials: readonly Record<string, QuotaHistorySeries>[]): LimitOption[] {
   const byId = new Map<string, LimitOption & { primaryCount: number }>();
   credentials.forEach((credential) => {
     Object.entries(credential).forEach(([id, series]) => {
-      if ((series.periodHours ?? 0) < 24) return;
       const option = byId.get(id) ?? { id, label: series.label, series: [], primaryCount: 0 };
       option.series.push(series);
       if (series.primary) option.primaryCount += 1;
@@ -396,4 +397,69 @@ export function chartableLimits(
   return [...byId.values()]
     .sort((a, b) => b.primaryCount - a.primaryCount)
     .map(({ id, label, series }) => ({ id, label, series }));
+}
+
+export interface ForecastLine extends LimitOption {
+  /** Names the line where several can share a chart. */
+  nameKey?: string;
+}
+
+/** One choice in a panel's limit toggle: the lines it draws and the span it covers. */
+export interface ForecastView {
+  id: string;
+  label: string;
+  /** Overrides `label`, which is stored in the language it was recorded in. */
+  labelKey?: string;
+  mode: TimelineMode;
+  lines: ForecastLine[];
+}
+
+/**
+ * Claude meters Fable separately within the 7-day window, so both 7-day limits share one chart.
+ * The 5-hour window has no per-model limit: every model draws on the same one.
+ */
+const CLAUDE_VIEWS: readonly {
+  id: string;
+  labelKey: string;
+  mode: TimelineMode;
+  lines: readonly { id: string; nameKey?: string }[];
+}[] = [
+  {
+    id: 'five-hour',
+    labelKey: 'claude_quota.five_hour',
+    mode: 'session',
+    lines: [{ id: 'five-hour' }],
+  },
+  {
+    id: 'seven-day',
+    labelKey: 'claude_quota.seven_day',
+    mode: 'weekly',
+    lines: [
+      { id: 'seven-day', nameKey: 'quota_management.forecast_line_all_models' },
+      { id: 'seven-day-fable', nameKey: 'quota_management.forecast_line_fable' },
+    ],
+  },
+];
+
+/**
+ * Views worth charting for a provider. Outside Claude that is one per limit of a day or longer: a
+ * 5-hour window drawn across two weeks is noise; the quota windows chart covers those.
+ */
+export function forecastViews(
+  type: QuotaProviderType,
+  credentials: readonly Record<string, QuotaHistorySeries>[]
+): ForecastView[] {
+  const limits = pooledLimits(credentials);
+  if (type === 'claude') {
+    return CLAUDE_VIEWS.flatMap(({ lines, ...view }) => {
+      const found = lines.flatMap(({ id, nameKey }) => {
+        const limit = limits.find((candidate) => candidate.id === id);
+        return limit ? [{ ...limit, nameKey }] : [];
+      });
+      return found.length > 0 ? [{ ...view, label: found[0].label, lines: found }] : [];
+    });
+  }
+  return limits
+    .filter(({ series }) => series.some(({ periodHours }) => (periodHours ?? 0) >= 24))
+    .map((limit) => ({ id: limit.id, label: limit.label, mode: 'weekly', lines: [limit] }));
 }

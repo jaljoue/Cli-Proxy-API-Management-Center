@@ -4,9 +4,9 @@ import { describe, expect, test } from 'bun:test';
 import {
   buildPoolForecast,
   burnRate,
-  chartableLimits,
   clipSegments,
   forecastPool,
+  forecastViews,
   historySegments,
   poolSegments,
   readAt,
@@ -260,6 +260,27 @@ describe('buildPoolForecast', () => {
     expect(buildPoolForecast({ ...input, series: [] })).toBeNull();
   });
 
+  test('an idle session window has no pending reset; projected use opens the next one', () => {
+    const pool = buildPoolForecast({
+      ...input,
+      endMs: NOW + DAY_MS,
+      burnHours: 6,
+      series: [
+        series(
+          [
+            [NOW - 4 * HOUR_MS, 100, NOW - HOUR_MS],
+            [NOW - 2 * HOUR_MS, 40, NOW - HOUR_MS],
+          ],
+          { periodHours: 5 }
+        ),
+      ],
+    });
+    expect(pool?.remaining).toBe(100);
+    expect(pool?.nextResetMs).toBeNull();
+    // Full again five hours after the projected use starts, not flat at zero.
+    expect(readAt(pool!.forecast, NOW + 5 * HOUR_MS + 1)?.value).toBeCloseTo(100, 2);
+  });
+
   test('drain rate follows consumption and never goes negative at a reset', () => {
     const reset = NOW - 4 * HOUR_MS;
     const pool = buildPoolForecast({
@@ -281,7 +302,7 @@ describe('buildPoolForecast', () => {
 
 describe('chart selection', () => {
   test('charts day-or-longer limits with the primary one first', () => {
-    const limits = chartableLimits([
+    const views = forecastViews('codex', [
       {
         'five-hour': series([[NOW, 100, null]], { periodHours: 5, primary: false }),
         'seven-day': series([[NOW, 100, null]], { primary: false }),
@@ -289,10 +310,28 @@ describe('chart selection', () => {
       },
       { 'seven-day': series([[NOW, 90, null]], { primary: false }) },
     ]);
-    expect(limits.map((limit) => [limit.id, limit.series.length])).toEqual([
-      ['fable', 1],
-      ['seven-day', 2],
+    expect(views.map(({ id, mode, lines }) => [id, mode, lines[0].series.length])).toEqual([
+      ['fable', 'weekly', 1],
+      ['seven-day', 'weekly', 2],
     ]);
+  });
+
+  test('Claude toggles 5-hour and 7-day, with Fable as a second 7-day line', () => {
+    const fiveHour = series([[NOW, 80, null]], { periodHours: 5, primary: false });
+    const week = series([[NOW, 60, null]], { primary: false });
+    const shape = (credential: Record<string, QuotaHistorySeries>) =>
+      forecastViews('claude', [credential]).map(({ id, mode, lines }) => [
+        id,
+        mode,
+        lines.map((line) => line.id),
+      ]);
+    expect(
+      shape({ 'seven-day-fable': series([]), 'five-hour': fiveHour, 'seven-day': week })
+    ).toEqual([
+      ['five-hour', 'session', ['five-hour']],
+      ['seven-day', 'weekly', ['seven-day', 'seven-day-fable']],
+    ]);
+    expect(shape({ 'seven-day': week })).toEqual([['seven-day', 'weekly', ['seven-day']]]);
   });
 
   test('clips with interpolated edges', () => {
